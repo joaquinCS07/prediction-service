@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "prediction-service",
+    "description": "Pruebas del microservicio de predicción (Sprint 2).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3002" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('status ok', () => pm.expect(pm.response.json()).to.eql({ status: 'ok', service: 'prediction-service' }));"
+      ] } }]
+    },
+    {
+      "name": "Ready",
+      "request": { "method": "GET", "url": "{{baseUrl}}/ready" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('ready true', () => pm.expect(pm.response.json().ready).to.be.true);"
+      ] } }]
+    },
+    {
+      "name": "Features",
+      "request": { "method": "GET", "url": "{{baseUrl}}/features" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('7 features', () => pm.expect(pm.response.json().features).to.have.lengthOf(7));"
+      ] } }]
+    },
+    {
+      "name": "Predict",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/predictions",
+        "body": { "mode": "raw", "raw": "{\n  \"features\": [1.315, 1.81, 1.27, 8, 0, 9, 30],\n  \"meta\": {\n    \"featureCount\": 7,\n    \"dataId\": \"6772c1f3e2a0b12345678901\",\n    \"source\": \"orchestrator\",\n    \"correlationId\": \"{{$guid}}\"\n  }\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "const b = pm.response.json();",
+        "pm.test('campos del contrato', () => pm.expect(b).to.have.all.keys('predictionId', 'prediction', 'timestamp', 'latencyMs'));",
+        "pm.test('prediction numérica', () => pm.expect(b.prediction).to.be.a('number'));"
+      ] } }]
+    },
+    {
+      "name": "Predict - error: 6 features",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/predictions",
+        "body": { "mode": "raw", "raw": "{\n  \"features\": [1.315, 1.81, 1.27, 8, 0, 9]\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }]
+    },
+    {
+      "name": "Predict - error: valor no numérico",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/predictions",
+        "body": { "mode": "raw", "raw": "{\n  \"features\": [1.315, \"hola\", 1.27, 8, 0, 9, 30]\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }]
+    },
+    {
+      "name": "Predict - error: features no es array",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/predictions",
+        "body": { "mode": "raw", "raw": "{\n  \"features\": \"1,2,3\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }]
+    }
+  ]
+}
